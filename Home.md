@@ -9,7 +9,7 @@ page=requests.Session().get(url)
 tree=html.fromstring(page.text) 
 result=tree.xpath('//td[@class="title"]//a/text()') #获取需要的数据
 ```
-## 基础爬虫架构五大模块
+## 二 基础爬虫架构五大模块
 > * 爬虫调度器：负责统筹其他四个模块的协调工作
 > * URL管理器：管理URL链接，维持已经爬取的URL集合和未爬取的URL集合，提供新的URL链接接口
 > * HTML下载器： 用于从URL管理器中获取未爬虫的URL链接并下载HTML网页
