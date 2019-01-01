@@ -8,6 +8,7 @@
     * [2.1 URL 管理器](#21-url-管理器)
 * [3 相关实现](#3-相关实现)
     * [3.1 通过配置文件共享全局变量](#31-通过配置文件共享全局变量)
+    * [3.2 python 中全局变量、局部变量、类变量、实例变量简析](#32-python-中全局变量局部变量类变量实例变量简析)
 
 <!-- vim-markdown-toc -->
 
@@ -70,3 +71,42 @@ print(config.get_name())
 > * 3. 其他文件使用 get_xxxValue() 获取到全局变量的最新值
 
 另外，对于 global 这个声明，他只是在同一个文件中有效，并不能跨文件，就是跨 module. 所以不要妄想通过 global 来控制不同文件间的共享变量。
+
+### 3.2 python 中全局变量、局部变量、类变量、实例变量简析
+> * python 中全局变量与 C 语言中类似，也就是在的那个单页面所有函数外头定义的变量
+> * 局部变量为函数内定义的变量，函数执行完后会被回收
+> * 实例变量是类中前面有 self 的变量，每个实例变量都不同
+> * 类变量是所有实例共享的一个变量，所有实例占同一个内存
+
+来看个程序就懂了！
+
+```
+>>> big_temp = '123456788'  # 全局变量
+>>> class Test:
+    global_temp = '123'     # 类变量
+    def __init__(self):
+        self.temp = '321'   # 实例变量
+        mytemp = '345'      # 局部变量
+    def print_something(self,a):
+        print(self.temp)
+        print(a)
+
+>>> test = Test()
+>>> test.__dict__
+>>> Out[10]: {'temp': '321'}
+此处修改了实例的 global_temp 变量，则从 test 实例中直接获取此变量
+>>> test.global_temp = '123456'
+>>> test.__dict__
+Out[12]: {'global_temp': '123456', 'temp': '321'}
+>>> test.global_temp
+Out[13]: '123456'
+>>> Test.global_temp
+Out[13]: '123'
+>>> test.print_something(big_temp)
+321
+123456788
+```
+通过一个对象 a 访问一个变量 x，变量的查找过程是这样的：
+```
+先在对象自身的__dict__中查找是否有 x，如果有则返回，否则进入对象 a 所属的类 A 的 __dict__中进行查找
+```
