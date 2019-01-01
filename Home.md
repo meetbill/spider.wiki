@@ -1,23 +1,72 @@
 网络爬虫是一种**按照一定的规则**，自动地**抓取万维网信息**的程序或者脚本。
 
-## 一 6 行代码爬虫
+
+<!-- vim-markdown-toc GFM -->
+
+* [1 6 行代码爬虫](#1-6-行代码爬虫)
+* [2 基础爬虫架构五大模块](#2-基础爬虫架构五大模块)
+    * [2.1 URL 管理器](#21-url-管理器)
+* [3 相关实现](#3-相关实现)
+    * [3.1 通过配置文件共享全局变量](#31-通过配置文件共享全局变量)
+
+<!-- vim-markdown-toc -->
+
+## 1 6 行代码爬虫
 ```
 import requests
 from lxml import html
 url='https://movie.douban.com/' #需要爬数据的网址
-page=requests.Session().get(url) 
-tree=html.fromstring(page.text) 
+page=requests.Session().get(url)
+tree=html.fromstring(page.text)
 result=tree.xpath('//td[@class="title"]//a/text()') #获取需要的数据
 ```
-## 二 基础爬虫架构五大模块
+## 2 基础爬虫架构五大模块
 > * 爬虫调度器：负责统筹其他四个模块的协调工作
-> * URL管理器：管理URL链接，维持已经爬取的URL集合和未爬取的URL集合，提供新的URL链接接口
-> * HTML下载器： 用于从URL管理器中获取未爬虫的URL链接并下载HTML网页
-> * HTML解析器：从HTML下载器中获取已经下载的HTML网页，并从中解析出新的URL链接交给URL管理器
-> * 数据存储器：用于将HTML解析器解析出来的数据通过文件或者数据库形式储存起来
-### URL管理器
-主要包括两个变量，一个是已经爬取的集合，一个是未爬取。python中的set类型用于去重复功能，防止链接重复，出现死循环。是开发必备的功能。set其实是一个集合的。除了两个集合外，还需提供其他接口：
-> * 有待取的URL，has_new_url()。
-> * 添加新的URL到未爬取集合中，add_new_url(url),add_new_urls(urls)
-> * 获取一个未爬取的URL，get_new_url()
+> * URL 管理器：管理 URL 链接，维持已经爬取的 URL 集合和未爬取的 URL 集合，提供新的 URL 链接接口
+> * HTML 下载器： 用于从 URL 管理器中获取未爬虫的 URL 链接并下载 HTML 网页
+> * HTML 解析器：从 HTML 下载器中获取已经下载的 HTML 网页，并从中解析出新的 URL 链接交给 URL 管理器
+> * 数据存储器：用于将 HTML 解析器解析出来的数据通过文件或者数据库形式储存起来
+### 2.1 URL 管理器
+主要包括两个变量，一个是已经爬取的集合，一个是未爬取。python 中的 set 类型用于去重复功能，防止链接重复，出现死循环。是开发必备的功能。set 其实是一个集合的。除了两个集合外，还需提供其他接口：
+> * 有待取的 URL，has_new_url()。
+> * 添加新的 URL 到未爬取集合中，add_new_url(url),add_new_urls(urls)
+> * 获取一个未爬取的 URL，get_new_url()
 > * 获取未爬取和已爬取的集合大小，new_url_size()、old_url_size()
+
+## 3 相关实现
+
+### 3.1 通过配置文件共享全局变量
+
+在使用 Python 编写的应用的过程中，有时会遇到多个文件之间传递同一个全局变量的情况，此时通过配置文件定义全局变量是一个比较好的选择。
+
+首先配置 config.py 模块，config 需要设置 get_xxx 和 set_xxx 的方法提供对外的接口。
+```
+config.py
+
+class global_var:
+    '''需要定义全局变量的放在这里，最好定义一个初始值'''
+    name = 'my_name'
+# 对于每个全局变量，都需要定义 get_value 和 set_value 接口
+def set_name(name):
+    global_var.name = name
+def get_name():
+    return global_var.name
+
+```
+```
+test.py
+
+import config
+# 引用全局变量
+name = config.get_name()
+# 修改全局变量
+config.set_name('new_name')
+# 查看修改后的全局变量
+print(config.get_name())
+```
+注意：
+> * 1. import 配置文件时，不要 `from xxx import *`, 而要 import config.py
+> * 2. 在 config.py 文件中，用 set_xxxValue() 和 get_xxxValue 来提供外部访问接口，这个好处是，可以让全局变量在每次调用的时候都能得到刷新
+> * 3. 其他文件使用 get_xxxValue() 获取到全局变量的最新值
+
+另外，对于 global 这个声明，他只是在同一个文件中有效，并不能跨文件，就是跨 module. 所以不要妄想通过 global 来控制不同文件间的共享变量。
